@@ -284,6 +284,29 @@
       --sb-1: #0b2535; --sb-2: #05131c;
       --garis-dasar: rgba(255,255,255,.10);
     }
+
+    /* ===== KIOSK: ukuran responsif (HP, tablet mis. Huawei MatePad 11 ±1280×800, laptop) =====
+       Kartu memakai container query: isi (foto, nama, angka) menyesuaikan ukuran kartu, tidak pernah meluber. */
+    .kk-kartu { height: 540px; container-type: size; overflow: hidden; }
+    .kk-foto { height: clamp(70px, 34cqh, 230px); aspect-ratio: 4 / 5; margin-top: clamp(6px, 2.2cqh, 18px) !important; }
+    .kk-lencana { font-size: clamp(.8rem, min(4cqw, 4.2cqh), 1.25rem); }
+    .kk-nama { font-size: clamp(1rem, min(6.4cqw, 6cqh), 2rem); margin-top: clamp(4px, 1.8cqh, 14px) !important; overflow-wrap: anywhere; }
+    .kk-jabatan { font-size: clamp(.72rem, min(3.4cqw, 3.2cqh), 1.05rem); }
+    .kk-id { font-size: clamp(.58rem, min(2.4cqw, 2.4cqh), .78rem); }
+    .kk-kotak { background: rgba(255,255,255,.16); padding-top: clamp(4px, 1.6cqh, 12px) !important; padding-bottom: clamp(4px, 1.6cqh, 12px) !important; }
+    .kk-label { font-size: clamp(.55rem, min(2.4cqw, 2.4cqh), .78rem); }
+    .kk-angka { font-size: clamp(.8rem, min(5.2cqw, 5cqh), 1.65rem); white-space: nowrap; }
+    @media (min-width: 1024px) {
+      /* Kedua panel setinggi layar: halaman Kiosk tidak perlu digulir */
+      .kiosk-grid > .kiosk-panel { height: calc(100vh - 175px); min-height: 480px; }
+      .kk-kartu { height: auto; flex: 1 1 0; min-height: 0; }
+    }
+    @media (min-width: 1024px) and (max-width: 1365px) { .kiosk-kolom-id { display: none; } }
+    html[data-tema="gelap"] #ringkasHariIni .text-red-700 { color: #fca5a5 !important; }
+    .baris-belum { background: rgba(239,68,68,.05); }
+    .baris-belum:hover { background: rgba(239,68,68,.10); }
+    html[data-tema="gelap"] .baris-belum { background: rgba(248,113,113,.07); }
+    html[data-tema="gelap"] .baris-belum td { color: #fca5a5 !important; }
     html, body { background-color: var(--latar) !important; }
     body { color: var(--teks); transition: background-color .2s ease; }
     ::selection { background: var(--aksen); color: #fff; }
@@ -548,7 +571,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       </div>
       <div class="sb-label min-w-0 flex-1">
         <div class="text-sm font-extrabold leading-tight truncate text-slate-800">Absensi Labsoma</div>
-        <div class="text-[10.5px] text-slate-400 font-medium truncate">PP. Sidogiri • <span class="text-emerald-600 font-bold">v3.6</span></div>
+        <div class="text-[10.5px] text-slate-400 font-medium truncate">PP. Sidogiri • <span class="text-emerald-600 font-bold">v3.8</span></div>
       </div>
       <button onclick="toggleSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500" title="Tutup menu">
         <i class="fa-solid fa-xmark"></i>
@@ -683,8 +706,8 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
     <!-- TAB 1: KIOSK PRESENSI                          -->
     <!-- ============================================== -->
     <div id="tabContent-kiosk" class="tab-content block">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-        <div class="lg:col-span-5 bg-white rounded-2xl shadow-card border border-slate-100 p-4 sm:p-6 flex flex-col">
+      <div class="kiosk-grid grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        <div class="kiosk-panel lg:col-span-5 bg-white rounded-2xl shadow-card border border-slate-100 p-4 sm:p-6 flex flex-col">
           <div class="flex-1 flex flex-col min-h-0">
             <div class="flex items-center gap-2 text-slate-800 font-bold mb-4 text-sm">
               <i class="fa-solid fa-barcode text-emerald-600"></i> Pindai Kartu / Input ID Peserta
@@ -707,7 +730,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
               </div>
             </form>
 
-            <div id="statusKioskCard" class="mt-6 h-[600px] flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-center transition-all">
+            <div id="statusKioskCard" class="kk-kartu mt-4 flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-center transition-all">
               <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-2xl text-emerald-700 mb-3 shadow-inner">
                 <i class="fa-solid fa-id-card"></i>
               </div>
@@ -716,13 +739,13 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
             </div>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap gap-1 justify-between items-center">
+          <div class="lg:hidden mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap gap-1 justify-between items-center">
             <span>Sistem Presensi Otomatis Labsoma Sidogiri</span>
             <span class="text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check"></i> Online & Sinkron</span>
           </div>
         </div>
 
-        <div class="lg:col-span-7 bg-white rounded-2xl shadow-card border border-slate-100 p-4 sm:p-6 flex flex-col min-w-0">
+        <div class="kiosk-panel lg:col-span-7 bg-white rounded-2xl shadow-card border border-slate-100 p-4 sm:p-6 flex flex-col min-w-0">
           <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
             <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
               <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Kehadiran Hari Ini
@@ -740,11 +763,11 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
             </div>
           </div>
 
-          <div class="flex-1 overflow-x-auto custom-scroll">
+          <div class="kiosk-tabel flex-1 min-h-0 overflow-auto custom-scroll">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                 <tr>
-                  <th class="py-2.5 px-3">ID Person</th>
+                  <th class="kiosk-kolom-id py-2.5 px-3">ID Person</th>
                   <th class="py-2.5 px-3">Nama</th>
                   <th class="py-2.5 px-3 text-center">Masuk</th>
                   <th class="py-2.5 px-3 text-center">Keluar</th>
@@ -2362,32 +2385,32 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       const card = document.getElementById('statusKioskCard');
       // MASUK = hijau, KELUAR = merah
       const bg = isMasuk ? 'bg-gradient-to-br from-green-500 to-green-700' : 'bg-gradient-to-br from-rose-500 to-red-700';
-      card.className = `mt-6 h-[600px] flex flex-col items-center p-5 sm:p-6 rounded-2xl ${bg} text-white text-center shadow-lg transition-all`;
+      card.className = `kk-kartu mt-4 flex flex-col items-center p-4 xl:p-6 rounded-2xl ${bg} text-white text-center shadow-lg transition-all`;
       const foto = res.foto
         ? `<img src="${esc(res.foto)}" referrerpolicy="no-referrer" alt="${esc(res.nama)}" class="w-full h-full object-cover object-top"
              onerror="const b=this.parentElement; this.remove(); if(b){const c=b.querySelector('.foto-cadangan'); if(c) c.classList.remove('hidden');}">`
         : '';
       const kotak = (label, nilai, sub) => `
-        <div class="bg-white/15 rounded-xl py-3 px-2 ring-1 ring-white/20">
-          <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/80">${label}</div>
-          <div class="font-mono font-extrabold text-xl sm:text-2xl leading-tight mt-0.5">${esc(nilai || '-')}</div>
+        <div class="kk-kotak rounded-xl py-2.5 px-1 ring-1 ring-white/25 min-w-0">
+          <div class="kk-label font-bold uppercase tracking-wider" style="color:rgba(255,255,255,.82)">${label}</div>
+          <div class="kk-angka font-mono font-extrabold leading-tight mt-0.5" style="color:#fff">${esc(nilai || '-')}</div>
           ${sub ? `<div class="text-[10px] text-white/70 font-semibold">${sub}</div>` : ''}
         </div>`;
       const jamMasuk = isMasuk ? res.waktu : res.masuk;
       const jamKeluar = isMasuk ? '' : (res.keluar || res.waktu);
       const zona = res.zonaJam === 'WIS' ? 'WIS' : '';
       card.innerHTML = `
-        <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white ${isMasuk ? 'text-green-700' : 'text-red-600'} text-base sm:text-lg font-black uppercase tracking-wide shadow">
+        <div class="kk-lencana inline-flex items-center gap-2 px-5 py-1.5 rounded-full font-black uppercase tracking-wide shadow" style="background:#fff;color:${isMasuk ? '#15803d' : '#dc2626'}">
           <i class="fa-solid ${isMasuk ? 'fa-arrow-right-to-bracket' : 'fa-arrow-right-from-bracket'}"></i> ${isMasuk ? 'Masuk' : 'Keluar'}
         </div>
-        <div class="relative mt-5 w-36 h-44 sm:w-40 sm:h-48 rounded-2xl overflow-hidden ring-4 ring-white/80 shadow-xl bg-white/20 shrink-0">
+        <div class="kk-foto relative mt-4 rounded-2xl overflow-hidden ring-4 ring-white/80 shadow-xl bg-white/20 shrink-0">
           ${foto}
           <div class="foto-cadangan ${res.foto ? 'hidden' : ''} absolute inset-0 flex items-center justify-center text-5xl font-black text-white/90">${esc(inisial(res.nama))}</div>
         </div>
-        <h3 class="mt-4 text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">${esc(res.nama)}</h3>
-        <p class="mt-1 text-sm sm:text-base font-semibold text-white/85">${esc(res.jabatan || '')}</p>
-        <p class="text-xs text-white/65 font-mono">ID ${esc(res.idPerson)} • ${esc(res.tanggalHijriah || '')}</p>
-        <div class="mt-auto w-full grid grid-cols-3 gap-2 sm:gap-3">
+        <h3 class="kk-nama mt-3 font-extrabold leading-tight tracking-tight" style="color:#fff">${esc(res.nama)}</h3>
+        <p class="kk-jabatan mt-1 font-semibold" style="color:rgba(255,255,255,.88)">${esc(res.jabatan || '')}</p>
+        <p class="kk-id font-mono" style="color:rgba(255,255,255,.7)">ID ${esc(res.idPerson)} • ${esc(res.tanggalHijriah || '')}</p>
+        <div class="mt-auto pt-3 w-full grid grid-cols-3 gap-2">
           ${kotak('Masuk', jamMasuk, zona)}
           ${kotak('Keluar', jamKeluar, jamKeluar ? zona : '')}
           ${kotak('Durasi', res.durasi, '')}
@@ -2398,7 +2421,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
 
     function resetKioskCard() {
       const card = document.getElementById('statusKioskCard');
-      card.className = 'mt-6 h-[600px] flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-center transition-all';
+      card.className = 'kk-kartu mt-4 flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-center transition-all';
       card.innerHTML = `
         <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-2xl text-emerald-700 mb-3 shadow-inner">
           <i class="fa-solid fa-id-card"></i>
@@ -2409,7 +2432,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
 
     function renderKioskStatusError(msg) {
       const card = document.getElementById('statusKioskCard');
-      card.className = 'mt-6 h-[600px] flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-red-300 bg-red-50 text-center transition-all shadow-sm';
+      card.className = 'kk-kartu mt-4 flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-red-300 bg-red-50 text-center transition-all shadow-sm';
       card.innerHTML = `
         <div class="w-16 h-16 mx-auto rounded-full bg-red-600 text-white flex items-center justify-center text-2xl mb-3 shadow">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -2500,8 +2523,8 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
           : badge('KELUAR', 'bg-emerald-100 text-emerald-800 border-emerald-200');
         const sesi = g && g.sesi > 1 ? `<span class="ml-1 px-1.5 py-px rounded bg-slate-100 text-slate-500 text-[9px] font-bold">${g.sesi} sesi</span>` : '';
         return `
-          <tr class="transition ${belum ? 'bg-red-50/40 hover:bg-red-50' : 'hover:bg-slate-50'}">
-            <td class="py-2.5 px-3 font-mono font-bold ${belum ? 'text-slate-400' : 'text-slate-700'}">${esc(p.idPerson)}</td>
+          <tr class="transition ${belum ? 'baris-belum' : 'hover:bg-slate-50'}">
+            <td class="kiosk-kolom-id py-2.5 px-3 font-mono font-bold ${belum ? 'text-slate-400' : 'text-slate-700'}">${esc(p.idPerson)}</td>
             <td class="py-2.5 px-3 font-bold ${belum ? 'text-red-700' : 'text-slate-800'}">${esc(p.nama)}${sesi}</td>
             <td class="py-2.5 px-3 text-center font-mono text-slate-600">${g && g.masuk ? g.masuk : '-'}</td>
             <td class="py-2.5 px-3 text-center font-mono text-slate-600">${g && g.keluar && !g.terbuka ? g.keluar : '-'}</td>
