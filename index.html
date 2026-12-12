@@ -857,6 +857,13 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
 
           <div class="flex flex-wrap items-center gap-2">
             <button 
+              onclick="openModalBpsti()" id="btnBukaBpsti"
+              title="Ambil data Laporan Rincian Absen langsung dari presensi.bpsti.net"
+              class="px-3.5 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
+            >
+              <i class="fa-solid fa-cloud-arrow-down text-sky-200"></i> Sinkron BPSTI
+            </button>
+            <button 
               onclick="openModalImportExcel()" 
               class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
             >
@@ -867,6 +874,13 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
               class="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
             >
               <i class="fa-solid fa-plus"></i> Tambah Log Manual
+            </button>
+            <button 
+              onclick="perbaikiIdRekap()" id="btnPerbaikiId"
+              title="Tulis ulang ID Person yang rusak (mis. 1,45E+09) menjadi ID asli berdasarkan nama di Data Peserta"
+              class="px-3.5 py-1.5 bg-white border border-amber-400 text-amber-700 hover:bg-amber-50 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
+            >
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Perbaiki ID
             </button>
             <button 
               onclick="loadAllLogs()" 
@@ -1672,6 +1686,68 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SINKRON PRESENSI BPSTI -->
+  <div id="modalBpsti" class="modal-wrap fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[55] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full modal-box max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="bg-gradient-to-r from-sidogiri-900 to-sidogiri-800 text-white px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+        <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-down text-sky-300"></i> Sinkron dari Presensi BPSTI</h3>
+        <button onclick="closeModal('modalBpsti')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div id="bpstiStatus" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-600">Memuat status...</div>
+
+        <div class="rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-3">
+          <div class="font-bold text-slate-800 text-[13px]"><i class="fa-solid fa-rotate text-sky-700"></i> Ambil Data Laporan Rincian Absen</div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block"><span class="text-slate-500 font-medium">Dari (Hijriah)</span>
+              <input id="bpstiDari" type="text" placeholder="DD/MM/YYYY" class="mt-1 w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono bg-white"></label>
+            <label class="block"><span class="text-slate-500 font-medium">Sampai (Hijriah)</span>
+              <input id="bpstiSampai" type="text" placeholder="DD/MM/YYYY" class="mt-1 w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono bg-white"></label>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="bpstiPreset('7')" class="px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:bg-slate-100">7 hari terakhir</button>
+            <button type="button" onclick="bpstiPreset('bulan')" class="px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:bg-slate-100">Bulan ini</button>
+            <button type="button" onclick="bpstiPreset('hari')" class="px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:bg-slate-100">Hari ini</button>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed"><b>Mode cermin:</b> pada rentang ini, Log Rekap Absen disamakan dengan BPSTI — data baru ditambah, data yang diubah ikut diperbarui, data yang dihapus di BPSTI ikut dihapus. Tidak disentuh: input manual/kiosk, baris KOREKSI/BATAL, dan baris BPSTI yang sudah Anda edit manual.</p>
+          <label class="flex items-start gap-2 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2">
+            <input id="bpstiBersih" type="checkbox" class="mt-0.5">
+            <span><b>Mode bersih</b> (sekali saja bila perlu): hapus juga baris lama <u>tanpa tanda BPSTI</u> di rentang ini yang tidak ada di BPSTI — misalnya sisa impor Excel lama yang dobel. Input manual/kiosk di rentang ini ikut terhapus; KOREKSI/BATAL tetap aman.</span>
+          </label>
+          <button type="button" id="btnBpstiSinkron" onclick="jalankanSinkronBpsti()" class="w-full py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg font-bold transition disabled:opacity-50">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Sinkron Sekarang
+          </button>
+          <div id="bpstiHasil" class="hidden text-[11px] rounded-lg p-2.5"></div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 p-4 space-y-3">
+          <div class="font-bold text-slate-800 text-[13px]"><i class="fa-solid fa-clock text-emerald-700"></i> Sinkron Otomatis</div>
+          <div class="flex gap-2 items-center">
+            <select id="bpstiJadwal" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+              <option value="0">Mati</option><option value="1">Setiap 1 jam</option><option value="2">Setiap 2 jam</option>
+              <option value="4">Setiap 4 jam</option><option value="6">Setiap 6 jam</option><option value="12">Setiap 12 jam</option>
+            </select>
+            <button type="button" onclick="simpanJadwalBpsti()" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-semibold">Terapkan</button>
+          </div>
+          <p class="text-[11px] text-slate-500">Server mengambil data 7 hari terakhir secara berkala, walau aplikasi tidak dibuka.</p>
+        </div>
+
+        <details class="rounded-xl border border-slate-200 p-4" id="bpstiAkunBox">
+          <summary class="font-bold text-slate-800 text-[13px] cursor-pointer"><i class="fa-solid fa-key text-amber-600"></i> Pengaturan Akun Presensi BPSTI</summary>
+          <form class="space-y-3 mt-3" onsubmit="event.preventDefault(); simpanAkunBpsti();" autocomplete="off">
+            <label class="block"><span class="text-slate-500 font-medium">Username</span>
+              <input id="bpstiUser" type="text" autocomplete="off" class="mt-1 w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"></label>
+            <label class="block"><span class="text-slate-500 font-medium">Password</span>
+              <input id="bpstiPass" type="password" autocomplete="new-password" placeholder="Kosongkan bila tidak diubah" class="mt-1 w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"></label>
+            <label class="flex items-center gap-2 text-slate-600"><input id="bpstiUji" type="checkbox" checked> Uji login setelah disimpan</label>
+            <p class="text-[11px] text-slate-500"><i class="fa-solid fa-shield-halved text-emerald-600"></i> Disimpan di Script Properties Apps Script (tidak ada di GitHub & tidak pernah dikirim balik ke browser).</p>
+            <button type="submit" id="btnBpstiAkun" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold disabled:opacity-50">Simpan Akun</button>
+          </form>
+        </details>
       </div>
     </div>
   </div>
@@ -2520,6 +2596,8 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
               ${esc(r.nama)}
               ${r.status === 'BATAL' ? '<span class="ml-1 px-1.5 py-px rounded bg-rose-100 text-rose-700 text-[9px] font-black normal-case">BATAL</span>' : ''}
               ${r.status === 'KOREKSI' ? '<span class="ml-1 px-1.5 py-px rounded bg-violet-100 text-violet-700 text-[9px] font-black normal-case">KOREKSI</span>' : ''}
+              ${r.sumber === 'BPSTI' ? '<span title="Data dari Presensi BPSTI (ikut sinkron)" class="ml-1 px-1.5 py-px rounded bg-sky-100 text-sky-700 text-[9px] font-black normal-case">BPSTI</span>' : ''}
+              ${r.sumber === 'BPSTI_EDIT' ? '<span title="Data BPSTI yang sudah diedit manual — tidak ditimpa sinkron" class="ml-1 px-1.5 py-px rounded bg-slate-200 text-slate-600 text-[9px] font-black normal-case">BPSTI · EDIT</span>' : ''}
               ${(formatTimeDisplay(r.keluar) === '-' && formatTimeDisplay(r.durasi) === '-' && r.status !== 'BATAL' && r.status !== 'KOREKSI') ? '<span class="ml-1 px-1.5 py-px rounded bg-amber-100 text-amber-700 text-[9px] font-black normal-case">BELUM KELUAR</span>' : ''}
             </td>
             <td class="py-2.5 px-3 text-center font-mono font-medium text-slate-700" title="${esc(r.tanggalHijriah)}">${esc(r.tanggalRaw)}</td>
@@ -2698,6 +2776,8 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
 
           const ws = workbook.Sheets[targetSheetName];
           const rawJson = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false });
+          // Nilai asli sel: dipakai untuk ID agar tidak terbaca sebagai notasi ilmiah "1,45E+09"
+          const asliJson = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
 
           if (!rawJson || rawJson.length < 2) {
             showToast('File Excel kosong atau tidak memiliki baris data!', 'error');
@@ -2735,7 +2815,9 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
             if (!row || (!row[colId] && !row[colNama])) continue;
 
             let tglVal = colTgl !== -1 && row[colTgl] ? String(row[colTgl]).trim() : defaultTgl;
-            let idVal = colId !== -1 && row[colId] ? String(row[colId]).trim() : '';
+            const idAsli = (asliJson[r] || [])[colId];
+            let idVal = typeof idAsli === 'number' && isFinite(idAsli) ? String(Math.round(idAsli))
+              : (colId !== -1 && row[colId] ? String(row[colId]).trim() : '');
             let namaVal = colNama !== -1 && row[colNama] ? String(row[colNama]).trim() : '';
             let jabVal = colJabatan !== -1 && row[colJabatan] ? String(row[colJabatan]).trim() : '';
             let masukVal = colMasuk !== -1 && row[colMasuk] ? String(row[colMasuk]).trim() : '';
@@ -4370,6 +4452,121 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
         <div style="font-size:8.5px;color:#64748b;margin-top:6px">Segera ganti password setelah login pertama (menu Password).</div></div>`).join('');
       cetakHTML('Kartu Akun Labsoma', `${kopSurat()}<h2>Kartu Akun Pengguna</h2>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">${kartu}</div>`);
+    }
+
+    // Perbaiki ID Person rusak di sheet RekapAbsen (cocokkan lewat nama)
+    // ===== SINKRON PRESENSI BPSTI =====
+    let statusBpsti = null;
+    function openModalBpsti() {
+      document.getElementById('modalBpsti').classList.remove('hidden');
+      document.getElementById('bpstiHasil').classList.add('hidden');
+      document.getElementById('bpstiPass').value = '';
+      muatStatusBpsti(true);
+    }
+    function muatStatusBpsti(isiRentang) {
+      const box = document.getElementById('bpstiStatus');
+      run()
+        .withSuccessHandler(st => {
+          statusBpsti = st;
+          if (isiRentang && st.rentangBawaan) {
+            document.getElementById('bpstiDari').value = st.rentangBawaan.dari;
+            document.getElementById('bpstiSampai').value = st.rentangBawaan.sampai;
+          }
+          document.getElementById('bpstiUser').value = st.username || '';
+          document.getElementById('bpstiJadwal').value = String(st.jadwalJam || 0);
+          document.getElementById('bpstiAkunBox').open = !st.terpasang;
+          const t = st.terakhir;
+          box.innerHTML =
+            (st.terpasang
+              ? '<div><i class="fa-solid fa-circle-check text-emerald-600"></i> Akun terpasang: <b>' + esc(st.username) + '</b></div>'
+              : '<div class="text-amber-700"><i class="fa-solid fa-triangle-exclamation"></i> Akun BPSTI belum diatur. Isi di <b>Pengaturan Akun</b> di bawah.</div>') +
+            '<div class="mt-1"><i class="fa-solid fa-clock text-slate-400"></i> Otomatis: <b>' + (st.jadwalJam ? 'setiap ' + st.jadwalJam + ' jam' : 'mati') + '</b></div>' +
+            (t ? '<div class="mt-1 ' + (t.ok ? 'text-slate-600' : 'text-red-600') + '"><i class="fa-solid fa-history text-slate-400"></i> Terakhir (' + esc(t.waktu) + '): ' + esc(t.message) + '</div>' : '');
+        })
+        .withFailureHandler(err => { box.innerHTML = '<span class="text-red-600">' + esc(err.message) + '</span>'; })
+        .getStatusBpsti();
+    }
+    function bpstiPreset(jenis) {
+      const st = statusBpsti; if (!st || !st.rentangBawaan) return;
+      const hariIni = st.rentangBawaan.sampai;
+      const p = hariIni.split('/');
+      let dari = st.rentangBawaan.dari;
+      if (jenis === 'bulan') dari = '01/' + p[1] + '/' + p[2];
+      if (jenis === 'hari') dari = hariIni;
+      document.getElementById('bpstiDari').value = dari;
+      document.getElementById('bpstiSampai').value = hariIni;
+    }
+    function jalankanSinkronBpsti() {
+      const dari = document.getElementById('bpstiDari').value.trim();
+      const sampai = document.getElementById('bpstiSampai').value.trim();
+      const re = /^\d{1,2}\/\d{1,2}\/\d{4}$/;
+      if (!re.test(dari) || !re.test(sampai)) { showToast('Format tanggal harus DD/MM/YYYY (Hijriah)', 'error'); return; }
+      const bersih = document.getElementById('bpstiBersih').checked;
+      if (bersih && !confirm('Mode bersih akan MENGHAPUS baris tanpa tanda BPSTI pada ' + dari + ' s/d ' + sampai + ' yang tidak ada di BPSTI (termasuk input manual/kiosk). KOREKSI/BATAL tetap aman. Lanjutkan?')) return;
+      const btn = document.getElementById('btnBpstiSinkron'), hasil = document.getElementById('bpstiHasil');
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengambil data dari BPSTI...';
+      const selesai = () => { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Sinkron Sekarang'; };
+      run()
+        .withSuccessHandler(res => {
+          selesai();
+          hasil.className = 'text-[11px] rounded-lg p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800';
+          document.getElementById('bpstiBersih').checked = false;
+          hasil.innerHTML = '<b>' + res.ditambah + '</b> ditambah, <b>' + res.diperbarui + '</b> diperbarui, <b>' + res.dihapus + '</b> dihapus, ' + res.sudahAda + ' sudah sama' +
+            (res.ditautkan ? ', ' + res.ditautkan + ' baris lama ditautkan' : '') + (res.dikunci ? ', ' + res.dikunci + ' dilewati (koreksi/edit manual)' : '') +
+            ' — dari ' + res.dibaca + ' baris BPSTI.' +
+            (res.peringatan ? '<div class="mt-1 text-rose-700 font-semibold">' + esc(res.peringatan) + '</div>' : '') +
+            (res.tidakDikenal && res.tidakDikenal.length ? '<div class="mt-1 text-amber-700">Dilewati (tidak ada di Data Peserta): ' + res.tidakDikenal.map(esc).join(', ') + '</div>' : '');
+          showToast(res.message);
+          muatStatusBpsti(false);
+          loadAllLogs();
+        })
+        .withFailureHandler(err => {
+          selesai();
+          hasil.className = 'text-[11px] rounded-lg p-2.5 bg-red-50 border border-red-200 text-red-700';
+          hasil.textContent = err.message;
+          showToast(err.message, 'error');
+        })
+        .sinkronBpsti(dari, sampai, { bersih });
+    }
+    function simpanAkunBpsti() {
+      const username = document.getElementById('bpstiUser').value.trim();
+      const password = document.getElementById('bpstiPass').value;
+      const uji = document.getElementById('bpstiUji').checked;
+      if (!username) { showToast('Username wajib diisi', 'error'); return; }
+      if (!password && !(statusBpsti && statusBpsti.terpasang)) { showToast('Password wajib diisi', 'error'); return; }
+      const btn = document.getElementById('btnBpstiAkun');
+      btn.disabled = true; btn.textContent = uji ? 'Menyimpan & menguji...' : 'Menyimpan...';
+      run()
+        .withSuccessHandler(res => {
+          btn.disabled = false; btn.textContent = 'Simpan Akun';
+          document.getElementById('bpstiPass').value = '';
+          showToast(res.message);
+          muatStatusBpsti(false);
+        })
+        .withFailureHandler(err => { btn.disabled = false; btn.textContent = 'Simpan Akun'; showToast(err.message, 'error'); muatStatusBpsti(false); })
+        .simpanAkunBpsti({ username, password, uji });
+    }
+    function simpanJadwalBpsti() {
+      const jam = document.getElementById('bpstiJadwal').value;
+      run()
+        .withSuccessHandler(res => { showToast(res.message); muatStatusBpsti(false); })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .aturJadwalBpsti(jam);
+    }
+
+    function perbaikiIdRekap() {
+      if (!confirm('Perbaiki kolom ID Person di sheet RekapAbsen?\n\nID yang rusak (mis. 1,45E+09) akan ditulis ulang dengan ID asli berdasarkan NAMA di Data Peserta. Aman dijalankan berulang kali.')) return;
+      const btn = document.getElementById('btnPerbaikiId');
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memperbaiki...';
+      run()
+        .withSuccessHandler(res => {
+          btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Perbaiki ID';
+          showToast(res.message, res.tidakDikenal && res.tidakDikenal.length ? 'error' : 'success');
+          if (res.tidakDikenal && res.tidakDikenal.length) alert('Selesai, tetapi nama berikut tidak dikenali di Data Peserta:\n\n' + res.tidakDikenal.join('\n') + '\n\nSamakan penulisan nama atau tambahkan ke Data Peserta.');
+          loadAllLogs();
+        })
+        .withFailureHandler(err => { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Perbaiki ID'; showToast(err.message, 'error'); })
+        .perbaikiIdRekap();
     }
 
     // Isi otomatis Nama & Jabatan di form log saat ID diketik
