@@ -310,6 +310,8 @@
     /* Kartu login: semua tulisan rata tengah */
     #kartuLogin label { text-align: center; }
     #kartuLogin input { text-align: center; }
+    .android-saja { display: none !important; }
+    html.di-android .android-saja { display: flex !important; }
     html, body { background-color: var(--latar) !important; }
     body { color: var(--teks); transition: background-color .2s ease; }
     ::selection { background: var(--aksen); color: #fff; }
@@ -574,7 +576,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       </div>
       <div class="sb-label min-w-0 flex-1">
         <div class="text-sm font-extrabold leading-tight truncate text-slate-800">Absensi Labsoma</div>
-        <div class="text-[10.5px] text-slate-400 font-medium truncate">PP. Sidogiri • <span class="text-emerald-600 font-bold">v4.1</span></div>
+        <div class="text-[10.5px] text-slate-400 font-medium truncate">PP. Sidogiri • <span class="text-emerald-600 font-bold">v4.2</span></div>
       </div>
       <button onclick="toggleSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500" title="Tutup menu">
         <i class="fa-solid fa-xmark"></i>
@@ -676,6 +678,9 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
             </div>
             <button id="btnKartuSaya" onclick="closeUserMenu(); bukaKartuSaya()" class="hidden w-full text-left px-4 py-2.5 text-[13px] text-slate-600 hover:bg-slate-50 flex items-center gap-2.5">
               <i class="fa-solid fa-barcode w-4 text-slate-400"></i> Kartu Absen (Barcode)
+            </button>
+            <button onclick="closeUserMenu(); aturPengingatAbsen()" class="android-saja w-full text-left px-4 py-2.5 text-[13px] text-slate-600 hover:bg-slate-50 flex items-center gap-2.5">
+              <i class="fa-solid fa-bell w-4 text-slate-400"></i> Pengingat Absen
             </button>
             <button onclick="closeUserMenu(); openModalGantiPassword()" class="w-full text-left px-4 py-2.5 text-[13px] text-slate-600 hover:bg-slate-50 flex items-center gap-2.5">
               <i class="fa-solid fa-key w-4 text-slate-400"></i> Ganti Password
@@ -2280,10 +2285,71 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       pengguna: ['fa-user-shield', 'Pengguna & Hak Akses']
     };
 
-    function switchTab(tabId) {
+    // =====================================================================
+    // INTEGRASI APLIKASI ANDROID (aktif bila dibuka dari aplikasi "Absensi Labsoma")
+    // =====================================================================
+    const DI_ANDROID = !!(window.AndroidBridge);
+    if (DI_ANDROID) document.documentElement.classList.add('di-android');
+
+    function notifikasi(judul, isi) {
+      try { if (DI_ANDROID) window.AndroidBridge.notifikasi(String(judul || ''), String(isi || '')); } catch (e) {}
+    }
+
+    /** Dipanggil aplikasi Android saat tombol Kembali ditekan. true = sudah ditangani di halaman. */
+    function tanganiKembali() {
+      const login = document.getElementById('loginScreen');
+      const terbuka = [...document.querySelectorAll('.modal-wrap')].filter(m => !m.classList.contains('hidden'));
+      if (terbuka.length) {
+        terbuka.sort((a, b) => (parseInt(getComputedStyle(b).zIndex) || 0) - (parseInt(getComputedStyle(a).zIndex) || 0));
+        closeModal(terbuka[0].id); return true;
+      }
+      const menu = document.getElementById('userMenu');
+      if (menu && !menu.classList.contains('hidden')) { closeUserMenu(); return true; }
+      if (document.body.classList.contains('sb-open')) { toggleSidebar(false); return true; }
+      if (login && !login.classList.contains('hidden')) return false;
+      if (!currentUser) return false;
+      while (riwayatTab.length) {
+        const t = riwayatTab.pop();
+        if ((MENU_PERAN[currentUser.role] || []).includes(t) && t !== tabSekarang) { switchTab(t, { kembali: true }); return true; }
+      }
+      const awal = TAB_AWAL[currentUser.role];
+      if (tabSekarang && tabSekarang !== awal) { switchTab(awal, { kembali: true }); return true; }
+      return false;
+    }
+
+    /** Simpan workbook Excel: di Android lewat jembatan, di browser seperti biasa */
+    function simpanXlsx(wb, nama) {
+      if (DI_ANDROID && window.AndroidBridge.simpanFile) {
+        const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+        window.AndroidBridge.simpanFile(b64, nama, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      } else XLSX.writeFile(wb, nama);
+    }
+
+    function aturPengingatAbsen() {
+      if (!DI_ANDROID) return;
+      let lama = '';
+      try { lama = window.AndroidBridge.pengingatSekarang() || ''; } catch (e) {}
+      const jwb = prompt('Pengingat absen harian (jam HH:MM, waktu HP).\nKosongkan untuk mematikan.' + (lama ? '\nSaat ini: ' + lama : ''), lama || '07:00');
+      if (jwb === null) return;
+      const t = jwb.trim();
+      if (!t) { window.AndroidBridge.aturPengingat(-1, -1); showToast('Pengingat absen dimatikan'); return; }
+      const m = t.match(/^(\d{1,2})[:.](\d{2})$/);
+      if (!m || +m[1] > 23 || +m[2] > 59) { showToast('Format jam tidak valid (contoh 07:00)', 'error'); return; }
+      window.AndroidBridge.aturPengingat(+m[1], +m[2]);
+      showToast('Pengingat absen setiap hari pukul ' + m[1].padStart(2, '0') + ':' + m[2]);
+    }
+
+    let tabSekarang = null, riwayatTab = [];
+    function switchTab(tabId, opsi = {}) {
       if (!currentUser) return;
       const izin = MENU_PERAN[currentUser.role] || [];
       if (!izin.includes(tabId)) tabId = TAB_AWAL[currentUser.role];
+      // Riwayat menu untuk tombol Kembali (aplikasi Android)
+      if (!opsi.kembali && tabSekarang && tabSekarang !== tabId) {
+        riwayatTab = riwayatTab.filter(t => t !== tabSekarang); riwayatTab.push(tabSekarang);
+        if (riwayatTab.length > 20) riwayatTab.shift();
+      }
+      tabSekarang = tabId;
       const jt = JUDUL_TAB[tabId];
       if (jt) {
         document.getElementById('pageTitleIcon').className = 'fa-solid ' + jt[0] + ' text-emerald-600';
@@ -2304,7 +2370,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       }
       if (btn) btn.classList.add('tab-active');
 
-      if (tabId === 'kiosk') { setFilterKehadiran(filterKehadiran); loadRecentLogs(); setTimeout(() => document.getElementById('inputTapId').focus(), 50); }
+      if (tabId === 'kiosk') { setFilterKehadiran(filterKehadiran); loadRecentLogs(); if (!(DI_ANDROID && window.innerWidth < 768)) setTimeout(() => document.getElementById('inputTapId').focus(), 50); }
       else if (tabId === 'peserta') loadDataPeserta();
       else if (tabId === 'log') loadAllLogs();
       else if (tabId === 'koreksi') applyKoreksiFilter();
@@ -2356,6 +2422,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       }`;
       toast.innerHTML = `<i class="fa-solid ${isErr ? 'fa-triangle-exclamation text-base' : 'fa-circle-check text-base'}"></i> <span>${esc(message)}</span>`;
       c.appendChild(toast);
+      if (document.hidden) notifikasi(isErr ? 'Peringatan' : 'Absensi Labsoma', message);
       setTimeout(() => {
         toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 300);
@@ -2630,7 +2697,9 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
         const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
         x.drawImage(img, 0, 0); x.fillStyle = '#000'; x.font = 'bold 26px Arial'; x.textAlign = 'center';
         x.fillText(String(kartuAktif.nama || ''), c.width / 2, img.height + 40);
-        const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'barcode-' + kartuAktif.idPerson + '.png'; a.click();
+        const url = c.toDataURL('image/png'), nama = 'barcode-' + kartuAktif.idPerson + '.png';
+        if (DI_ANDROID && window.AndroidBridge.simpanFile) { window.AndroidBridge.simpanFile(url.split(',')[1], nama, 'image/png'); return; }
+        const a = document.createElement('a'); a.href = url; a.download = nama; a.click();
       };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
@@ -2647,6 +2716,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
     function kembalikanKartuKiosk() { if (kartuKioskTerakhir) renderKioskStatusSuccess(kartuKioskTerakhir); else resetKioskCard(); }
 
     function renderKioskStatusSuccess(res) {
+      if (document.hidden && kartuKioskTerakhir !== res) notifikasi('Presensi ' + res.action, (res.nama || '') + ' • ' + (res.waktu || res.keluar || ''));
       kartuKioskTerakhir = res;
       const isMasuk = res.action === 'MASUK';
       const card = document.getElementById('statusKioskCard');
@@ -4121,6 +4191,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
         <style>${CSS_CETAK}${cssTambahan || ''}</style></head><body>${isi}
         <div class="foot">Dicetak dari Sistem Absensi Labsoma • ${esc(infoHariIni ? infoHariIni.teksLengkap : '')} • ${new Date().toLocaleString('id-ID')}</div>
         </body></html>`;
+      if (DI_ANDROID && window.AndroidBridge.cetak) { window.AndroidBridge.cetak(html, judul); return; }
       let w = null;
       try { w = window.open('', '_blank'); } catch (e) { w = null; }
       if (w && w.document) {
@@ -4199,7 +4270,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       ws['!cols'] = [{ wch: 4 }, { wch: 12 }, { wch: 28 }, { wch: 18 }, { wch: 16 }].concat(Array(tengah.length + 6).fill({ wch: 14 }));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Rekap');
-      XLSX.writeFile(wb, `Rekap_${cachePekanan.bulan}_${cachePekanan.tahun}${v.pekan === 'C' ? '_Tgl' + v.d1 + '-' + v.d2 : (v.pekan ? '_Pekan' + v.pekan : '')}.xlsx`);
+      simpanXlsx(wb, `Rekap_${cachePekanan.bulan}_${cachePekanan.tahun}${v.pekan === 'C' ? '_Tgl' + v.d1 + '-' + v.d2 : (v.pekan ? '_Pekan' + v.pekan : '')}.xlsx`);
     }
 
     // =====================================================================

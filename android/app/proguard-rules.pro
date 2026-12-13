@@ -1,0 +1,1 @@
+-keepclassmembers class net.labsoma.absensi.JembatanWeb { @android.webkit.JavascriptInterface <methods>; }
