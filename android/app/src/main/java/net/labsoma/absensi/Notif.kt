@@ -18,7 +18,7 @@ object Notif {
 
     fun buatSaluran(ctx: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
-            val nm = ctx.getSystemService(NotificationManager::class.java)
+            val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
             nm.createNotificationChannel(
                 NotificationChannel(SALURAN_UMUM, ctx.getString(R.string.saluran_umum), NotificationManager.IMPORTANCE_HIGH)
             )
