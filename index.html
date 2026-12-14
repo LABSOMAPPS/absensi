@@ -576,7 +576,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
       </div>
       <div class="sb-label min-w-0 flex-1">
         <div class="text-sm font-extrabold leading-tight truncate text-slate-800">Absensi Labsoma</div>
-        <div class="text-[10.5px] text-slate-400 font-medium truncate">PP. Sidogiri • <span class="text-emerald-600 font-bold">v4.5</span></div>
+        <div class="text-[10.5px] text-slate-400 font-medium truncate">PP. Sidogiri • <span class="text-emerald-600 font-bold">v4.6</span></div>
       </div>
       <button onclick="toggleSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500" title="Tutup menu">
         <i class="fa-solid fa-xmark"></i>
@@ -1784,6 +1784,10 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
             </label>
           </div>
           <p class="text-[11px] text-slate-500 leading-relaxed">Saat sesi diedit atau dihapus di aplikasi ini (pop-up Kehadiran Hari Ini / Log Rekap Absen), perubahan ikut dikirim ke <b>Laporan &gt; Koreksi Absen</b> BPSTI lalu dicek ulang. Sesi baru yang ditambah manual tidak bisa dikirim (BPSTI tidak menyediakan tambah manual).</p>
+          <div id="bpstiAntrean" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+            <div><i class="fa-solid fa-clock-rotate-left"></i> <b id="bpstiAntreanJml">0</b> sesi hari ini belum masuk BPSTI. Dikirim ulang otomatis tiap 15 menit sampai BPSTI bisa diakses.</div>
+            <button type="button" id="btnKirimUlang" onclick="kirimUlangBpsti()" class="mt-2 w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold disabled:opacity-50"><i class="fa-solid fa-paper-plane"></i> Kirim Ulang Sekarang</button>
+          </div>
           <div id="bpstiKirimInfo" class="text-[11px] text-slate-600"></div>
           <button type="button" id="btnCekKiriman" onclick="cekKirimanBpsti()" class="w-full py-1.5 bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 rounded-lg font-semibold">
             <i class="fa-solid fa-magnifying-glass"></i> Cek Kiriman Hari Ini di BPSTI
@@ -2778,7 +2782,7 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
           ${kotak('Keluar', jamKeluar, jamKeluar ? zona : '')}
           ${kotak('Durasi', res.durasi, '')}
         </div>
-        ${res.bpsti ? `<div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold ${res.bpsti.ok ? 'bg-white/20 text-white' : 'bg-white text-red-700'}"><i class="fa-solid ${res.bpsti.ok ? 'fa-cloud-arrow-up' : 'fa-triangle-exclamation'}"></i> ${esc(res.bpsti.ok ? 'Terkirim ke Presensi BPSTI' : ('Gagal kirim ke BPSTI: ' + res.bpsti.pesan))}</div>`
+        ${res.bpsti ? `<div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold ${res.bpsti.ok ? 'bg-white/20 text-white' : (res.bpsti.antre ? 'bg-amber-300 text-amber-950' : 'bg-white text-red-700')}"><i class="fa-solid ${res.bpsti.ok ? 'fa-cloud-arrow-up' : (res.bpsti.antre ? 'fa-clock-rotate-left' : 'fa-triangle-exclamation')}"></i> ${esc(res.bpsti.ok ? 'Terkirim ke Presensi BPSTI' : (res.bpsti.antre ? 'Belum terkirim ke BPSTI — masuk antrean, dikirim ulang otomatis' : ('Gagal kirim ke BPSTI: ' + res.bpsti.pesan)))}</div>`
           : (res.kirimBpsti ? `<div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-white/90"><i class="fa-solid fa-spinner fa-spin"></i> Mengirim ke Presensi BPSTI…</div>` : '')}
       `;
     }
@@ -5063,6 +5067,8 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
           document.getElementById('bpstiKirim').checked = !!st.kirimTap;
           document.getElementById('bpstiKoreksi').checked = !!st.kirimKoreksi;
           document.getElementById('bpstiSamakanMalam').checked = !!st.samakanMalam;
+          document.getElementById('bpstiAntrean').classList.toggle('hidden', !(st.kirimTap && st.antreanKirim > 0));
+          document.getElementById('bpstiAntreanJml').textContent = st.antreanKirim || 0;
           const sk = st.samakanTerakhir;
           document.getElementById('samakanInfo').innerHTML = sk ? '<span class="' + (sk.ok ? '' : 'text-red-600') + '">Terakhir (' + esc(sk.waktu) + '): ' + esc(sk.message) + '</span>' : '';
           const kt = st.kirimTerakhir;
@@ -5158,6 +5164,15 @@ html[data-tema="gelap"] [class~="ring-offset-1"] { --tw-ring-offset-color:var(--
         })
         .withFailureHandler(err => { selesai(); box.classList.remove('hidden'); box.innerHTML = '<div class="text-[11px] text-red-600">' + esc(err.message) + '</div>'; })
         .cekKirimanBpsti();
+    }
+    function kirimUlangBpsti() {
+      const btn = document.getElementById('btnKirimUlang');
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim ulang… (bisa 1–3 menit)';
+      const selesai = () => { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim Ulang Sekarang'; };
+      run()
+        .withSuccessHandler(r => { selesai(); showToast(r.message, (r.gagal && r.gagal.length) || (r.tanpaPasangan && r.tanpaPasangan.length) ? 'error' : 'success'); muatStatusBpsti(false); })
+        .withFailureHandler(err => { selesai(); showToast('BPSTI masih bermasalah: ' + err.message + ' — akan dicoba otomatis lagi.', 'error'); muatStatusBpsti(false); })
+        .kirimUlangBpsti();
     }
     function samakanKeBpsti() {
       const dari = document.getElementById('bpstiDari').value.trim(), sampai = document.getElementById('bpstiSampai').value.trim();
